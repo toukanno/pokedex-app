@@ -111,13 +111,15 @@ function calculateDamage(params) {
   const atkRank = isPhysical ? attackerRankAtk : attackerRankSpa;
   const defRank = isPhysical ? defenderRankDef : defenderRankSpd;
 
-  if (atkRank > 0) attackStat = Math.floor(attackStat * (2 + atkRank) / 2);
-  else if (atkRank < 0) attackStat = Math.floor(attackStat * 2 / (2 - atkRank));
+  // 急所では、攻撃側の下降ランクと防御側の上昇ランクだけを無視する
+  const effectiveAtkRank = isCritical ? Math.max(0, atkRank) : atkRank;
+  const effectiveDefRank = isCritical ? Math.min(0, defRank) : defRank;
 
-  if (!isCritical) {
-    if (defRank > 0) defenseStat = Math.floor(defenseStat * (2 + defRank) / 2);
-    else if (defRank < 0) defenseStat = Math.floor(defenseStat * 2 / (2 - defRank));
-  }
+  if (effectiveAtkRank > 0) attackStat = Math.floor(attackStat * (2 + effectiveAtkRank) / 2);
+  else if (effectiveAtkRank < 0) attackStat = Math.floor(attackStat * 2 / (2 - effectiveAtkRank));
+
+  if (effectiveDefRank > 0) defenseStat = Math.floor(defenseStat * (2 + effectiveDefRank) / 2);
+  else if (effectiveDefRank < 0) defenseStat = Math.floor(defenseStat * 2 / (2 - effectiveDefRank));
 
   // 持ち物補正（攻撃側）
   const atkItem = ITEMS[attackerItem] || ITEMS["なし"];
@@ -133,6 +135,14 @@ function calculateDamage(params) {
     defenseStat = Math.floor(defenseStat * defItem.defMod);
   } else {
     defenseStat = Math.floor(defenseStat * defItem.spdMod);
+  }
+
+  // 天候による防御補正（砂嵐: いわタイプの特防1.5倍 / 雪: こおりタイプの防御1.5倍）
+  if (weather === "砂嵐" && !isPhysical && defender.types.includes("いわ")) {
+    defenseStat = Math.floor(defenseStat * 1.5);
+  }
+  if (weather === "雪" && isPhysical && defender.types.includes("こおり")) {
+    defenseStat = Math.floor(defenseStat * 1.5);
   }
 
   // 天候による威力補正
@@ -200,13 +210,8 @@ function calculateDamage(params) {
   const minPercent = Math.round(minDamage / defenderHP * 1000) / 10;
   const maxPercent = Math.round(maxDamage / defenderHP * 1000) / 10;
 
-  // 確定数計算
-  let guaranteed = 0;
-  if (minPercent > 0) {
-    guaranteed = Math.ceil(100 / minPercent);
-  } else if (maxPercent > 0) {
-    guaranteed = 0; // min damage is 0, KO not guaranteed
-  }
+  // 確定数計算（丸めた割合ではなく、実際のHPと最小ダメージから求める）
+  const guaranteed = minDamage > 0 ? Math.ceil(defenderHP / minDamage) : 0;
 
   // 効果テキスト
   let effText = "";

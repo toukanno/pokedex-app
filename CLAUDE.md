@@ -88,7 +88,7 @@ Core functions:
 - `getSTAB(moveType, attackerTypes)` — 1.5× if type matches
 - `calculateDamage(params)` — full Gen 9 calc with weather, terrain, items, screens, burn, crit, stat ranks
 
-Supported modifiers: IV/EV, nature, weather (sun/rain/hail/sand), terrain (electric/grass/psychic/mist), stat ranks (−6 to +6), items, critical hits, burn, Reflect/Light Screen, random roll (85–100%).
+Supported modifiers: IV/EV, nature, weather (sun/rain boost or weaken Fire/Water moves; sand raises Rock Sp. Def and snow raises Ice Defense by 1.5×), terrain (electric/grass/psychic/mist), stat ranks (−6 to +6), items, critical hits, burn, Reflect/Light Screen, random roll (85–100%).
 
 ## Development Workflow
 
@@ -100,8 +100,8 @@ python3 -m http.server 8000
 npx serve .
 ```
 
-### No build, lint, or test commands
-There is no `package.json`, no linter config, no test framework. Validate changes by opening the app in a browser.
+### Tests
+`npm test` runs the damage calculation tests in `tests/` with the Node.js built-in test runner (no dependencies to install). There is no build step or linter; validate UI changes by opening the app in a browser.
 
 ### Adding a new Pokemon
 1. Add entry to `POKEMON_DB` in `data/pokemon-data.js` with all required fields
@@ -122,6 +122,6 @@ Add entry to `ITEMS` in `data/moves-data.js` with appropriate modifier propertie
 
 - Pokemon database contains ~30 entries (not all 1000+)
 - No offline service worker
-- No automated tests
+- Automated tests cover only the damage calculation engine
 - No accessibility attributes (aria labels, alt text)
 - Interface is primarily in Japanese
